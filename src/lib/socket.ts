@@ -1,0 +1,7 @@
+import { io } from "socket.io-client"
+
+export const socket = io(`${import.meta.env.VITE_BE_URL}/ws`, {
+  path: "/socket.io",
+  autoConnect: false,
+  withCredentials: true,
+})
