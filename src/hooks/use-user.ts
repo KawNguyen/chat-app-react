@@ -34,6 +34,23 @@ export function useChangeUsername() {
   })
 }
 
+export function useUpdateProfile() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: userService.updateProfile,
+    onSuccess: async (user) => {
+      queryClient.setQueryData(["auth", "me"], user)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["user", "find"] }),
+        queryClient.invalidateQueries({ queryKey: ["friends"] }),
+        queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+        queryClient.invalidateQueries({ queryKey: ["messages"] }),
+      ])
+    },
+  })
+}
+
 export function useUploadAvatar() {
   const queryClient = useQueryClient()
 

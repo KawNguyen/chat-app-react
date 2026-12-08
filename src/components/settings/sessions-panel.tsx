@@ -1,15 +1,7 @@
 import { useState } from "react"
-import { LogOut } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { toast } from "@/components/ui/toast"
 import { useAuth } from "@/hooks/use-auth"
 import { getErrorMessage } from "./settings-utils"
@@ -40,63 +32,61 @@ export function SessionsPanel() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Active sessions</CardTitle>
-        <CardDescription>
-          Sign out this device and revoke sessions on your other devices.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex items-start gap-3 rounded-lg border p-4">
-          <LogOut className="mt-0.5 size-4 text-muted-foreground" />
-          <div className="flex-1 space-y-1">
-            <p className="text-sm font-medium">Sign out everywhere</p>
-            <p className="text-sm text-muted-foreground">
-              You will need to sign in again on each device.
-            </p>
-          </div>
-          {!confirming && (
+    <section className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Sign out this device and revoke sessions on your other devices.
+      </p>
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Sign out everywhere</p>
+          <p className="text-sm text-muted-foreground">
+            You will need to sign in again on each device.
+          </p>
+        </div>
+
+        {!confirming && (
+          <Button
+            variant="destructive"
+            size="sm"
+            className="self-start sm:self-auto"
+            onClick={() => setConfirming(true)}
+          >
+            Sign out
+          </Button>
+        )}
+      </div>
+
+      {confirming && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-lg bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-sm">
+            Revoke every active session, including this one?
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={signoutEverywhere.isPending}
+              onClick={() => setConfirming(false)}
+            >
+              Cancel
+            </Button>
             <Button
               variant="destructive"
               size="sm"
-              onClick={() => setConfirming(true)}
+              disabled={signoutEverywhere.isPending}
+              onClick={signOut}
             >
-              Sign out
+              {signoutEverywhere.isPending
+                ? "Signing out..."
+                : "Confirm sign out"}
             </Button>
-          )}
-        </div>
-        {confirming && (
-          <div
-            role="alert"
-            className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <p className="text-sm">
-              Revoke every active session, including this one?
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={signoutEverywhere.isPending}
-                onClick={() => setConfirming(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                disabled={signoutEverywhere.isPending}
-                onClick={signOut}
-              >
-                {signoutEverywhere.isPending
-                  ? "Signing out..."
-                  : "Confirm sign out"}
-              </Button>
-            </div>
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+    </section>
   )
 }

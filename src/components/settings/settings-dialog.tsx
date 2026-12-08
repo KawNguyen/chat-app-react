@@ -25,7 +25,6 @@ import {
   SidebarMenuItem,
   SidebarProvider,
 } from "@/components/ui/sidebar"
-import { ImagePanel } from "./image-panel"
 import { PasswordPanel } from "./password-panel"
 import { ProfilePanel } from "./profile-panel"
 import { SessionsPanel } from "./sessions-panel"
@@ -111,7 +110,6 @@ export function SettingsDialog({
             <div className="flex-1 overflow-y-auto p-4 sm:p-6">
               <div className="mx-auto w-full max-w-2xl">
                 {activeTab === "profile" && <ProfilePanel user={user} />}
-                {activeTab === "image" && <ImagePanel user={user} />}
                 {activeTab === "password" && <PasswordPanel />}
                 {activeTab === "sessions" && <SessionsPanel />}
               </div>

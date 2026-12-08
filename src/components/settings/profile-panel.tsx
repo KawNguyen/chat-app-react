@@ -1,110 +1,150 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
-import { useChangeUsername } from "@/hooks/use-user"
+import { useUpdateProfile } from "@/hooks/use-user"
+import { ProfileAvatarPicker } from "./profile-avatar-picker"
 import type { SettingsUser } from "./settings.types"
 import { getErrorMessage } from "./settings-utils"
 
 export function ProfilePanel({ user }: { user: SettingsUser }) {
-  const username = user.username?.trim() || "Not set"
-  const [newUsername, setNewUsername] = useState(user.username?.trim() ?? "")
-  const changeUsername = useChangeUsername()
+  const initialUsername = user.username?.trim() ?? ""
+  const [newUsername, setNewUsername] = useState(initialUsername)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null)
+  const avatarPreviewRef = useRef<string | null>(null)
+  const updateProfile = useUpdateProfile()
+  const normalizedUsername = newUsername.trim()
+  const usernameChanged = normalizedUsername !== initialUsername
+  const hasChanges = usernameChanged || avatarFile !== null
+
+  useEffect(
+    () => () => {
+      if (avatarPreviewRef.current) {
+        URL.revokeObjectURL(avatarPreviewRef.current)
+      }
+    },
+    []
+  )
+
+  const changeAvatarFile = (file: File | null) => {
+    if (avatarPreviewRef.current) {
+      URL.revokeObjectURL(avatarPreviewRef.current)
+    }
+
+    const previewUrl = file ? URL.createObjectURL(file) : null
+    avatarPreviewRef.current = previewUrl
+    setAvatarPreviewUrl(previewUrl)
+    setAvatarFile(file)
+  }
+
+  const reset = () => {
+    setNewUsername(initialUsername)
+    changeAvatarFile(null)
+  }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const normalizedUsername = newUsername.trim()
-    if (!normalizedUsername || normalizedUsername === user.username?.trim()) {
-      return
-    }
+    if (!hasChanges || !normalizedUsername) return
 
-    changeUsername.mutate(normalizedUsername, {
-      onSuccess: () => {
-        setNewUsername(normalizedUsername)
-        toast.add({
-          title: "Name updated",
-          description: "Your username has been changed.",
-          type: "success",
-        })
+    updateProfile.mutate(
+      {
+        ...(usernameChanged ? { username: normalizedUsername } : {}),
+        ...(avatarFile ? { avatar: avatarFile } : {}),
       },
-      onError: (error) => {
-        toast.add({
-          title: "Could not update name",
-          description: getErrorMessage(error, "Please try again."),
-          type: "error",
-        })
-      },
-    })
+      {
+        onSuccess: () => {
+          setNewUsername(normalizedUsername)
+          changeAvatarFile(null)
+          toast.add({
+            title: "Profile updated",
+            description: "Your profile changes have been saved.",
+            type: "success",
+          })
+        },
+        onError: (error) => {
+          toast.add({
+            title: "Could not update profile",
+            description: getErrorMessage(error, "Please try again."),
+            type: "error",
+          })
+        },
+      }
+    )
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Profile</CardTitle>
-        <CardDescription>
-          Your account information used across the app.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <form
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
-          onSubmit={submit}
-        >
-          <Field className="flex-1">
-            <FieldLabel htmlFor="profile-username">Username</FieldLabel>
-            <Input
-              id="profile-username"
-              name="username"
-              autoComplete="username"
-              value={newUsername}
-              onChange={(event) => setNewUsername(event.target.value)}
-              placeholder="Enter your username"
-              required
-              aria-describedby="profile-username-description"
-            />
-            <FieldDescription id="profile-username-description">
-              This name is visible to other people in the app.
-            </FieldDescription>
-          </Field>
-          <Button
-            type="submit"
-            disabled={
-              !newUsername.trim() ||
-              newUsername.trim() === user.username?.trim() ||
-              changeUsername.isPending
+    <form className="space-y-6" onSubmit={submit}>
+      <p className="text-sm text-muted-foreground">
+        Update your name and profile image.
+      </p>
+
+      <ProfileAvatarPicker
+        user={{ ...user, username: newUsername }}
+        file={avatarFile}
+        previewUrl={avatarPreviewUrl}
+        disabled={updateProfile.isPending}
+        onFileChange={changeAvatarFile}
+      />
+
+      <Field>
+        <FieldLabel htmlFor="profile-username">Username</FieldLabel>
+        <Input
+          id="profile-username"
+          name="username"
+          autoComplete="username"
+          value={newUsername}
+          onChange={(event) => setNewUsername(event.target.value)}
+          placeholder="Enter your username"
+          required
+          minLength={1}
+          maxLength={50}
+          aria-describedby="profile-username-description"
+        />
+        <FieldDescription id="profile-username-description">
+          This name is visible to other people in the app.
+        </FieldDescription>
+      </Field>
+
+      <dl className="grid gap-4 text-sm sm:grid-cols-2">
+        <div className="space-y-1">
+          <dt className="font-medium">Email</dt>
+          <dd className="truncate text-muted-foreground">{user.email}</dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="font-medium">Email verification</dt>
+          <dd
+            className={
+              user.emailVerified ? "text-emerald-500" : "text-amber-500"
             }
           >
-            {changeUsername.isPending ? "Saving..." : "Save name"}
-          </Button>
-        </form>
-
-        <div className="grid gap-5 border-t pt-5 sm:grid-cols-2">
-          <ProfileValue label="Current username" value={username} />
-          <ProfileValue label="Email" value={user.email} />
-          <ProfileValue
-            label="Email verification"
-            value={user.emailVerified ? "Verified" : "Not verified"}
-          />
+            {user.emailVerified ? "Verified" : "Not verified"}
+          </dd>
         </div>
-      </CardContent>
-    </Card>
-  )
-}
+      </dl>
 
-function ProfileValue({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="space-y-1">
-      <p className="text-sm font-medium">{label}</p>
-      <p className="text-sm text-muted-foreground">{value}</p>
-    </div>
+      <div className="flex items-center gap-2">
+        <Button
+          type="submit"
+          disabled={
+            !hasChanges || !normalizedUsername || updateProfile.isPending
+          }
+        >
+          {updateProfile.isPending ? "Saving..." : "Save changes"}
+        </Button>
+        {hasChanges && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={updateProfile.isPending}
+            onClick={reset}
+          >
+            Cancel
+          </Button>
+        )}
+      </div>
+    </form>
   )
 }

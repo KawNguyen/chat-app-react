@@ -12,6 +12,21 @@ export const userService = {
     return userService.me()
   },
 
+  updateProfile: async (profile: { username?: string; avatar?: File }) => {
+    const formData = new FormData()
+    if (profile.username !== undefined) {
+      formData.append("username", profile.username)
+    }
+    if (profile.avatar) {
+      formData.append("file", profile.avatar)
+    }
+
+    const response = await instance.patch("/user/me/profile", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })
+    return response.data
+  },
+
   uploadAvatar: async (file: File) => {
     const formData = new FormData()
     formData.append("file", file)
