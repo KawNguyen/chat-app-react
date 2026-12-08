@@ -4,11 +4,21 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 import { Marker, MarkerContent } from "@/components/ui/marker"
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { useTyping } from "@/hooks/use-typing"
 import type { Conversation } from "@/schemas/converastion.schema"
+import { Bell, BellOff, MoreHorizontal, Pin, PinOff } from "lucide-react"
 
 type ConversationItemProps = {
   conversation: Conversation
@@ -16,7 +26,12 @@ type ConversationItemProps = {
   avatarUrl: string | null
   isOnline: boolean
   isActive: boolean
+  isMuted: boolean
+  isPinned: boolean
+  isUpdatingPreferences: boolean
   onClick: () => void
+  onToggleMute: () => void
+  onTogglePin: () => void
 }
 
 export function ConversationItem({
@@ -25,7 +40,12 @@ export function ConversationItem({
   avatarUrl,
   isOnline,
   isActive,
+  isMuted,
+  isPinned,
+  isUpdatingPreferences,
   onClick,
+  onToggleMute,
+  onTogglePin,
 }: ConversationItemProps) {
   const { typingUsers } = useTyping(conversation.id)
 
@@ -50,7 +70,7 @@ export function ConversationItem({
     .join(", ")
 
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem className="group/item relative">
       <SidebarMenuButton
         isActive={isActive}
         onClick={onClick}
@@ -70,18 +90,43 @@ export function ConversationItem({
 
         <div className="grid h-full min-w-0 flex-1 grid-rows-[1fr_1fr] gap-0 text-left">
           <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden">
-            <span className="truncate text-sm font-semibold">
-              {displayName}
-            </span>
-
-            <time className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
-              {lastMessageTime
-                ? new Date(lastMessageTime).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })
-                : ""}
-            </time>
+            <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+              <span className="truncate text-sm font-semibold">
+                {displayName}
+              </span>
+              <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
+                {isPinned && <Pin className="size-3 rotate-45" aria-label="Pinned" />}
+                {isMuted && <BellOff className="size-3" aria-label="Muted" />}
+              </span>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Options for ${displayName}`}
+                    disabled={isUpdatingPreferences}
+                  >
+                    <MoreHorizontal />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent className="w-max" side="right" align="start">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Options</DropdownMenuLabel>
+                  <DropdownMenuItem onClick={onTogglePin}>
+                    {isPinned ? <PinOff /> : <Pin className="rotate-45" />}
+                    {isPinned ? "Unpin" : "Pin"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onToggleMute}>
+                    {isMuted ? <Bell /> : <BellOff />}
+                    {isMuted ? "Unmute" : "Mute"}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden">
@@ -104,10 +149,19 @@ export function ConversationItem({
               )}
             </div>
 
-            {unreadCount > 0 && (
+            {unreadCount > 0 ? (
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground tabular-nums">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
+            ) : (
+              <time className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                {lastMessageTime
+                  ? new Date(lastMessageTime).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : ""}
+              </time>
             )}
           </div>
         </div>

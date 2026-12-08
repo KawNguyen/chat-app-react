@@ -27,6 +27,17 @@ export const conversationService = {
     return ConversationSchema.parse(response.data)
   },
 
+  async updatePreferences(
+    conversationId: string,
+    preferences: { isMuted: boolean; isPinned: boolean }
+  ) {
+    const response = await instance.patch(
+      `/conversations/${conversationId}/preferences`,
+      preferences
+    )
+    return ConversationMemberSchema.parse(response.data)
+  },
+
   async createDirect(otherUserId: string) {
     const response = await instance.post("/conversations/direct", {
       userId: otherUserId,

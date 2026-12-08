@@ -1,6 +1,6 @@
-import { BadgeCheck, Bell, CreditCard, LogOut, Sparkles } from "lucide-react"
+import { BadgeCheck, LogOut, Settings } from "lucide-react"
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,16 +15,24 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { Button } from "../ui/button"
+import { useAuth } from "@/hooks/use-auth"
+import { useState } from "react"
+import { SettingsDialog } from "@/components/settings/settings-dialog"
 
 export function NavUser({
   user,
 }: {
   user: {
-    name: string
+    username: string | null
     email: string
+    emailVerified?: boolean
+    avatarUrl?: string | null
   }
 }) {
+  const { signout } = useAuth()
   const { isMobile } = useSidebar()
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const displayName = user.username?.trim() || user.email
 
   return (
     <SidebarMenu>
@@ -32,11 +40,13 @@ export function NavUser({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button variant="ghost" size="icon" className="rounded-full">
-                <Avatar>
-                  {/* <AvatarImage src={user.avatar} alt={user.name} /> */}
-                  <AvatarFallback>{user.email.charAt(0)}</AvatarFallback>
-                </Avatar>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full"
+                aria-label="Open account menu"
+              >
+                <Settings />
               </Button>
             }
           />
@@ -49,46 +59,44 @@ export function NavUser({
             <DropdownMenuGroup className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                 <Avatar>
-                  {/* <AvatarImage src={user.avatar} alt={user.name} /> */}
-                  <AvatarFallback>{user.email.charAt(0)}</AvatarFallback>
+                  <AvatarImage
+                    src={user.avatarUrl ?? undefined}
+                    alt={displayName}
+                  />
+                  <AvatarFallback>
+                    {displayName.slice(0, 2).toUpperCase()}
+                  </AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">
-                    {user.email.split("@")[0]}
-                  </span>
+                  <span className="truncate font-medium">{displayName}</span>
                   <span className="truncate text-xs">{user.email}</span>
                 </div>
               </div>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <Sparkles />
-                Upgrade to Pro
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
                 <BadgeCheck />
-                Account
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCard />
-                Billing
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Bell />
-                Notifications
+                Profile settings
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                signout.mutate()
+              }}
+            >
               <LogOut />
               Log out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <SettingsDialog
+          user={user}
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+        />
       </SidebarMenuItem>
     </SidebarMenu>
   )

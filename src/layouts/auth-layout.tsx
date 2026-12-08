@@ -1,8 +1,7 @@
-import { SignupForm } from "@/components/auth/sign-up-form"
 import { GalleryVerticalEnd } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, Outlet } from "react-router-dom"
 
-export default function SignUpPage() {
+export default function AuthLayout() {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">
@@ -13,9 +12,9 @@ export default function SignUpPage() {
           <div className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <GalleryVerticalEnd className="size-4" />
           </div>
-          Acme Inc.
+          Dev Inc.
         </Link>
-        <SignupForm />
+        <Outlet />
       </div>
     </div>
   )

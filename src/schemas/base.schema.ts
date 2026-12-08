@@ -45,6 +45,7 @@ export type FriendBase = z.infer<typeof FriendBaseSchema>
 export const ConversationBaseSchema = z.object({
   id: z.string(),
   name: z.string(),
+  avatarUrl: z.string().nullable().optional(),
   type: TypeConversationSchema.default("direct"),
   createdAt: z.coerce.date(),
 })

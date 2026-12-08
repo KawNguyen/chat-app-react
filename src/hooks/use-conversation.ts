@@ -77,6 +77,20 @@ export const useConversation = (
     onSuccess: invalidateConversations,
   })
 
+  const updatePreferences = useMutation({
+    mutationFn: ({
+      conversationId: targetId,
+      isMuted,
+      isPinned,
+    }: {
+      conversationId: string
+      isMuted: boolean
+      isPinned: boolean
+    }) =>
+      conversationService.updatePreferences(targetId, { isMuted, isPinned }),
+    onSuccess: invalidateConversations,
+  })
+
   const rename = useMutation({
     mutationFn: (name: string) =>
       conversationService.rename(conversationId!, name),
@@ -121,6 +135,7 @@ export const useConversation = (
     conversation,
     createDirect,
     createGroup,
+    updatePreferences,
     rename,
     addMembers,
     removeMember,

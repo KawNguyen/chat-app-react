@@ -15,6 +15,10 @@ export const useAuth = () => {
     },
   })
 
+  const changePassword = useMutation({
+    mutationFn: authService.changePassword,
+  })
+
   const signout = useMutation({
     mutationFn: async () => authService.signout(),
     onSuccess: () => {
@@ -38,6 +42,7 @@ export const useAuth = () => {
   return {
     signUp,
     signIn,
+    changePassword,
     signout,
     signoutEverywhere,
   }

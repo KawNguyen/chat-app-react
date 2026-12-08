@@ -21,4 +21,12 @@ export const authService = {
     const res = await instance.post("/auth/sign-out-everywhere")
     return res.data
   },
+
+  changePassword: async (data: {
+    currentPassword: string
+    newPassword: string
+  }) => {
+    const res = await instance.patch("/auth/password/change", data)
+    return res.data
+  },
 }

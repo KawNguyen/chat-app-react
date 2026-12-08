@@ -14,7 +14,8 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { Search } from "lucide-react"
+import { Search, Settings } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import {
   Avatar,
   AvatarBadge,
@@ -27,12 +28,15 @@ import { useUser } from "@/hooks/use-user"
 import { useNavigate, useParams } from "react-router-dom"
 import { ConversationItem } from "./conversation-item"
 import type { Conversation } from "@/schemas/converastion.schema"
+import { SettingsDialog } from "@/components/settings/settings-dialog"
 
 type ConversationRow = {
   conversation: Conversation
   displayName: string
   avatarUrl: string | null
   isOnline: boolean
+  isMuted: boolean
+  isPinned: boolean
 }
 
 type ConversationSidebarProps = {
@@ -49,6 +53,7 @@ export function ConversationSidebar({
   const [search, setSearch] = React.useState("")
   const [openConversationError, setOpenConversationError] =
     React.useState(false)
+  const [settingsOpen, setSettingsOpen] = React.useState(false)
   const navigate = useNavigate()
   const { id: routeConversationId } = useParams<{ id: string }>()
   const { user } = useUser()
@@ -58,10 +63,11 @@ export function ConversationSidebar({
     limit: 100,
   })
   const { data: onlineStatuses = [] } = useOnlineFriendStatuses()
-  const { createDirect, conversations: conversationsQuery } = useConversation(
-    undefined,
-    { page: 1, limit: 100 }
-  )
+  const {
+    createDirect,
+    conversations: conversationsQuery,
+    updatePreferences,
+  } = useConversation(undefined, { page: 1, limit: 100 })
   const onlineIds = React.useMemo(
     () =>
       new Set(
@@ -80,31 +86,42 @@ export function ConversationSidebar({
   )
   const conversations = React.useMemo<ConversationRow[]>(
     () =>
-      (conversationsQuery.data?.items ?? []).map((conversation) => {
-        const otherMember = conversation.members?.find(
-          (member) => (member.userId ?? member.user?.id) !== user?.id
-        )
-        const friendId = otherMember?.userId ?? otherMember?.user?.id
-        const friend = friendsData?.items.find(
-          (item) => item.user.id === friendId
-        )
-        const name =
-          conversation.name?.trim() ||
-          otherMember?.user?.displayName ||
-          otherMember?.user?.username ||
-          otherMember?.user?.email ||
-          friend?.user.displayName ||
-          friend?.user.username ||
-          friend?.user.email ||
-          "Conversation"
-        return {
-          conversation,
-          displayName: name,
-          avatarUrl:
-            otherMember?.user?.avatarUrl ?? friend?.user.avatarUrl ?? null,
-          isOnline: friendId ? onlineIds.has(friendId) : false,
-        }
-      }),
+      (conversationsQuery.data?.items ?? [])
+        .map((conversation) => {
+          const otherMember = conversation.members?.find(
+            (member) => (member.userId ?? member.user?.id) !== user?.id
+          )
+          const currentMember = conversation.members?.find(
+            (member) => (member.userId ?? member.user?.id) === user?.id
+          )
+          const friendId = otherMember?.userId ?? otherMember?.user?.id
+          const friend = friendsData?.items.find(
+            (item) => item.user.id === friendId
+          )
+          const name =
+            conversation.name?.trim() ||
+            otherMember?.user?.displayName ||
+            otherMember?.user?.username ||
+            otherMember?.user?.email ||
+            friend?.user.displayName ||
+            friend?.user.username ||
+            friend?.user.email ||
+            "Conversation"
+          return {
+            conversation,
+            displayName: name,
+            avatarUrl:
+              conversation.type === "group"
+                ? (conversation.avatarUrl ?? null)
+                : (otherMember?.user?.avatarUrl ??
+                  friend?.user.avatarUrl ??
+                  null),
+            isOnline: friendId ? onlineIds.has(friendId) : false,
+            isMuted: currentMember?.isMuted ?? false,
+            isPinned: currentMember?.isPinned ?? false,
+          }
+        })
+        .sort((a, b) => Number(b.isPinned) - Number(a.isPinned)),
     [conversationsQuery.data?.items, friendsData?.items, onlineIds, user?.id]
   )
 
@@ -138,16 +155,28 @@ export function ConversationSidebar({
       style={mobilePage ? { width: "100%" } : undefined}
     >
       <SidebarHeader className="border-b p-3">
-        <InputGroup>
-          <InputGroupInput
-            placeholder="Search conversations..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-        </InputGroup>
+        <div className="flex items-center gap-2">
+          <InputGroup className="min-w-0 flex-1">
+            <InputGroupInput
+              placeholder="Search conversations..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+          </InputGroup>
+          {mobilePage && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Profile settings"
+              onClick={() => setSettingsOpen(true)}
+            >
+              <Settings />
+            </Button>
+          )}
+        </div>
       </SidebarHeader>
 
       <SidebarContent>
@@ -224,6 +253,11 @@ export function ConversationSidebar({
                   </button>
                 </div>
               )}
+              {updatePreferences.isError && (
+                <p role="alert" className="px-4 pb-2 text-xs text-destructive">
+                  Could not update conversation preferences. Please try again.
+                </p>
+              )}
               {filteredConversations.map((conversation) => (
                 <ConversationItem
                   key={conversation.conversation.id}
@@ -231,6 +265,9 @@ export function ConversationSidebar({
                   displayName={conversation.displayName}
                   avatarUrl={conversation.avatarUrl}
                   isOnline={conversation.isOnline}
+                  isMuted={conversation.isMuted}
+                  isPinned={conversation.isPinned}
+                  isUpdatingPreferences={updatePreferences.isPending}
                   isActive={
                     routeConversationId
                       ? routeConversationId === conversation.conversation.id
@@ -240,6 +277,20 @@ export function ConversationSidebar({
                     onSelectConversation(conversation.conversation.id)
                     navigate(`/chat/${conversation.conversation.id}`)
                   }}
+                  onToggleMute={() =>
+                    updatePreferences.mutate({
+                      conversationId: conversation.conversation.id,
+                      isMuted: !conversation.isMuted,
+                      isPinned: conversation.isPinned,
+                    })
+                  }
+                  onTogglePin={() =>
+                    updatePreferences.mutate({
+                      conversationId: conversation.conversation.id,
+                      isMuted: conversation.isMuted,
+                      isPinned: !conversation.isPinned,
+                    })
+                  }
                 />
               ))}
 
@@ -256,6 +307,13 @@ export function ConversationSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      {mobilePage && user && (
+        <SettingsDialog
+          user={user}
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+        />
+      )}
     </Sidebar>
   )
 }

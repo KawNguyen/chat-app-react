@@ -55,7 +55,7 @@ export function ChatHeader({
           <SidebarTrigger />
         )}
         <Avatar>
-          {!isGroup && <AvatarImage src={avatarUrl ?? undefined} alt={title} />}
+          <AvatarImage src={avatarUrl ?? undefined} alt={title} />
           <AvatarFallback>
             {isGroup ? (
               <UserRoundGroup className="size-5" />

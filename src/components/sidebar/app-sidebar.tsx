@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ContactRound, Settings, UserPlus, UserRoundGroup } from "lucide-react"
+import { ContactRound, UserPlus, UserRoundGroup } from "lucide-react"
 
 import {
   Sidebar,
@@ -18,10 +18,10 @@ import { NavUser } from "./nav-user"
 import { FindFriendDialog } from "./dialog/find-friend/find-friend-dialog"
 import { CreateGroupDialog } from "./dialog/create-group-dialog"
 import { ConversationSidebar } from "./conversation/conversation-sidebar"
-
 import { useUser } from "@/hooks/use-user"
 import { useConversation } from "@/hooks/use-conversation"
 import { useNavigate } from "react-router-dom"
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useUser()
@@ -55,7 +55,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       >
         <Sidebar collapsible="none" className="w-max border-r">
           <SidebarHeader className="border-b py-3">
-            <NavUser user={user} />
+            <Avatar>
+              <AvatarImage
+                src={user.avatarUrl ?? undefined}
+                alt={user.username || user.email}
+              />
+              <AvatarFallback>
+                {(user.username?.trim() || user.email)
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
           </SidebarHeader>
 
           <SidebarContent>
@@ -102,16 +112,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
           <SidebarFooter>
             <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip="Settings"
-                onClick={() => {
-                  setActiveConversation(null)
-                  setOpen(true)
-                  // TODO: Navigate to settings
-                }}
-              >
-                <Settings />
-              </SidebarMenuButton>
+              <NavUser user={user} />
             </SidebarMenuItem>
           </SidebarFooter>
         </Sidebar>

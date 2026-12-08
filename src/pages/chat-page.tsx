@@ -99,7 +99,11 @@ export default function ChatPage() {
       <ChatHeader
         title={title}
         isGroup={conversation.data?.type === "group"}
-        avatarUrl={otherMember?.user?.avatarUrl}
+        avatarUrl={
+          conversation.data?.type === "group"
+            ? conversation.data.avatarUrl
+            : otherMember?.user?.avatarUrl
+        }
         members={memberNames}
       />
 

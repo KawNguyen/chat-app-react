@@ -12,6 +12,15 @@ export const userService = {
     return userService.me()
   },
 
+  uploadAvatar: async (file: File) => {
+    const formData = new FormData()
+    formData.append("file", file)
+    const response = await instance.post("/user/me/avatar", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })
+    return response.data
+  },
+
   find: async (query: string, page = 1, limit = 24) => {
     const response = await instance.get("/user", {
       params: {
