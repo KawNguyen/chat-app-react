@@ -1,4 +1,4 @@
-import { useCallback } from "react"
+import { useCallback, useMemo } from "react"
 import { useParams } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 
@@ -9,11 +9,16 @@ import { useMessage } from "@/hooks/use-message"
 import { useUser } from "@/hooks/use-user"
 import { useTyping } from "@/hooks/use-typing"
 import { ChatHeader } from "@/components/chat/chat-header"
+import { getErrorMessage } from "@/components/settings/settings-utils"
+import { toast } from "@/components/ui/toast"
 
 export default function ChatPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useUser()
-  const { conversation } = useConversation(id)
+  const { conversation, conversations, rename } = useConversation(id, {
+    page: 1,
+    limit: 100,
+  })
   const { messagesQuery, messages, sendMessage, markRead } = useMessage(id)
   const { notifyTyping, typingUsers } = useTyping(id)
   const markReadMessage = markRead.mutate
@@ -36,14 +41,34 @@ export default function ChatPage() {
     otherMember?.user?.username ||
     otherMember?.user?.email ||
     "Conversation"
-  const memberNames =
-    conversation.data?.members?.map(
-      (member) =>
-        member.user?.displayName ||
-        member.user?.username ||
-        member.user?.email ||
-        "Member"
-    ) ?? []
+  const members = conversation.data?.members ?? []
+  const unreadCount = useMemo(
+    () =>
+      (conversations.data?.items ?? []).reduce(
+        (total, item) => total + (item.unreadCount ?? 0),
+        0
+      ),
+    [conversations.data?.items]
+  )
+
+  const renameGroup = (name: string) => {
+    rename.mutate(name, {
+      onSuccess: () => {
+        toast.add({
+          title: "Group name updated",
+          description: "The new name is now visible to group members.",
+          type: "success",
+        })
+      },
+      onError: (error) => {
+        toast.add({
+          title: "Could not rename group",
+          description: getErrorMessage(error, "Please try again."),
+          type: "error",
+        })
+      },
+    })
+  }
 
   const messageGroups = messages.reduce<(typeof messages)[]>(
     (groups, message) => {
@@ -97,6 +122,7 @@ export default function ChatPage() {
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <ChatHeader
+        conversationId={id}
         title={title}
         isGroup={conversation.data?.type === "group"}
         avatarUrl={
@@ -104,7 +130,11 @@ export default function ChatPage() {
             ? conversation.data.avatarUrl
             : otherMember?.user?.avatarUrl
         }
-        members={memberNames}
+        members={members}
+        currentUserId={user?.id}
+        onRenameGroup={renameGroup}
+        isRenamingGroup={rename.isPending}
+        unreadCount={unreadCount}
       />
 
       {markRead.isError && (

@@ -6,9 +6,15 @@ import {
   removeMessage as removeMessageFromCache,
   upsertMessage,
 } from "@/lib/message-cache"
+import { queryClient } from "@/lib/query-client"
+import type { ConversationList } from "@/schemas/converastion.schema"
 import type { SendMessagePayload } from "@/schemas/message.schema"
 import { messageService } from "@/service/message.service"
-import { invalidateConversationLists } from "./use-conversation"
+import {
+  conversationKeys,
+  invalidateConversationLists,
+  setConversationUnreadCount,
+} from "./use-conversation"
 
 export function useMessage(conversationId?: string) {
   const messagesQuery = useInfiniteQuery({
@@ -72,6 +78,28 @@ export function useMessage(conversationId?: string) {
       }
 
       return messageService.markRead(conversationId, messageId)
+    },
+    onMutate: async () => {
+      if (!conversationId) return
+
+      const queryFilter = { queryKey: conversationKeys.lists() }
+      await queryClient.cancelQueries(queryFilter)
+      const previous = queryClient.getQueriesData<ConversationList>(queryFilter)
+
+      setConversationUnreadCount(conversationId, 0)
+
+      return { previous }
+    },
+    onError: (_error, _messageId, context) => {
+      context?.previous.forEach(([queryKey, previous]) => {
+        if (previous) queryClient.setQueryData(queryKey, previous)
+      })
+      void invalidateConversationLists()
+    },
+    onSuccess: ({ unreadCount }) => {
+      if (!conversationId) return
+
+      setConversationUnreadCount(conversationId, unreadCount)
     },
   })
 

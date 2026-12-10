@@ -1,4 +1,4 @@
-import { BadgeCheck, LogOut, Settings } from "lucide-react"
+import { LogOut, Settings } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
@@ -43,8 +43,8 @@ export function NavUser({
               <Button
                 variant="ghost"
                 size="icon"
-                className="rounded-full"
-                aria-label="Open account menu"
+                className="rounded-full p-0"
+                aria-label={`Open account menu for ${displayName}`}
               >
                 <Settings />
               </Button>
@@ -74,10 +74,9 @@ export function NavUser({
               </div>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
-                <BadgeCheck />
+                <Settings />
                 Profile settings
               </DropdownMenuItem>
             </DropdownMenuGroup>

@@ -23,7 +23,10 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar"
 import { useListFriends, useOnlineFriendStatuses } from "@/hooks/use-friend"
-import { useConversation } from "@/hooks/use-conversation"
+import {
+  setConversationUnreadCount,
+  useConversation,
+} from "@/hooks/use-conversation"
 import { useUser } from "@/hooks/use-user"
 import { useNavigate, useParams } from "react-router-dom"
 import { ConversationItem } from "./conversation-item"
@@ -274,6 +277,10 @@ export function ConversationSidebar({
                       : activeConversation === conversation.conversation.id
                   }
                   onClick={() => {
+                    setConversationUnreadCount(
+                      conversation.conversation.id,
+                      0
+                    )
                     onSelectConversation(conversation.conversation.id)
                     navigate(`/chat/${conversation.conversation.id}`)
                   }}

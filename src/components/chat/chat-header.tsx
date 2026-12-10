@@ -1,55 +1,63 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import {
-  ArrowLeft,
-  Phone,
-  Settings2,
-  UserRoundGroup,
-  Video,
-} from "lucide-react"
+import { ArrowLeft, Phone, Settings, UserRoundGroup, Video } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import type { ConversationMember } from "@/schemas/converastion.schema"
+import { ConversationSettingsDialog } from "./settings/conversation-settings-dialog"
 
 type ChatHeaderProps = {
+  conversationId: string
   title: string
   isGroup: boolean
   avatarUrl?: string | null
-  members: string[]
+  members: ConversationMember[]
+  currentUserId?: string
+  onRenameGroup: (name: string) => void
+  isRenamingGroup: boolean
+  unreadCount: number
 }
 
 export function ChatHeader({
+  conversationId,
   title,
   isGroup,
   avatarUrl,
   members,
+  currentUserId,
+  onRenameGroup,
+  isRenamingGroup,
+  unreadCount,
 }: ChatHeaderProps) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
   const isMobile = useIsMobile()
   const navigate = useNavigate()
-  const subtitle = isGroup ? "Group chat" : "Direct message"
 
   return (
     <>
-      <header className="flex shrink-0 items-center gap-3 border-b bg-background/80 px-4 py-3 backdrop-blur-sm sm:px-6">
+      <header className="flex shrink-0 items-center gap-3 border-b bg-background/80 px-4 py-3 backdrop-blur-sm">
         {isMobile ? (
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label="Back to conversations"
+            aria-label={`Back to conversations${unreadCount > 0 ? `, ${unreadCount} unread messages` : ""}`}
+            className="relative"
             onClick={() => navigate("/")}
           >
             <ArrowLeft />
+            {unreadCount > 0 && (
+              <Badge
+                aria-hidden="true"
+                className="absolute -top-1 -right-1 z-10 h-4 min-w-4 rounded-full bg-green-500 px-1 py-0 text-[10px] leading-none text-white"
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </Badge>
+            )}
           </Button>
         ) : (
           <SidebarTrigger />
@@ -100,38 +108,23 @@ export function ChatHeader({
             title="Conversation settings"
             onClick={() => setIsDetailsOpen(true)}
           >
-            <Settings2 />
+            <Settings />
           </Button>
         </div>
       </header>
 
-      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{subtitle}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <h2 className="text-sm font-medium">People in this conversation</h2>
-            {members.length > 0 ? (
-              <ul className="max-h-60 space-y-1 overflow-y-auto">
-                {members.map((member, index) => (
-                  <li
-                    key={`${member}-${index}`}
-                    className="rounded-lg px-3 py-2 text-sm text-muted-foreground"
-                  >
-                    {member}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Member information is unavailable.
-              </p>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConversationSettingsDialog
+        open={isDetailsOpen}
+        onOpenChange={setIsDetailsOpen}
+        conversationId={conversationId}
+        title={title}
+        isGroup={isGroup}
+        avatarUrl={avatarUrl}
+        members={members}
+        currentUserId={currentUserId}
+        onRenameGroup={onRenameGroup}
+        isRenamingGroup={isRenamingGroup}
+      />
     </>
   )
 }

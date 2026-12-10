@@ -66,6 +66,12 @@ function MarkVisibleMessagesRead({
 
     if (latestVisibleIndex <= lastMarkedIndex) return
 
+    if (lastMarkedMessageId.current === null) {
+      lastMarkedMessageId.current = latestVisibleMessageId
+      onMessageVisible(latestVisibleMessageId)
+      return
+    }
+
     const timeoutId = window.setTimeout(() => {
       lastMarkedMessageId.current = latestVisibleMessageId
       onMessageVisible(latestVisibleMessageId)

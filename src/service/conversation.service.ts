@@ -57,6 +57,17 @@ export const conversationService = {
     return ConversationSchema.parse(response.data)
   },
 
+  async uploadAvatar(conversationId: string, file: File) {
+    const formData = new FormData()
+    formData.append("file", file)
+    const response = await instance.post(
+      `/conversations/${conversationId}/avatar`,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    )
+    return ConversationSchema.parse(response.data)
+  },
+
   async remove(conversationId: string) {
     await instance.delete(`/conversations/${conversationId}`)
   },

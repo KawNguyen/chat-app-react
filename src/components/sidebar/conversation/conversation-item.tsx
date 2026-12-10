@@ -4,6 +4,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -95,38 +96,15 @@ export function ConversationItem({
                 {displayName}
               </span>
               <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
-                {isPinned && <Pin className="size-3 rotate-45" aria-label="Pinned" />}
+                {isPinned && (
+                  <Pin className="size-3 rotate-45" aria-label="Pinned" />
+                )}
                 {isMuted && <BellOff className="size-3" aria-label="Muted" />}
               </span>
             </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={`Options for ${displayName}`}
-                    disabled={isUpdatingPreferences}
-                  >
-                    <MoreHorizontal />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent className="w-max" side="right" align="start">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Options</DropdownMenuLabel>
-                  <DropdownMenuItem onClick={onTogglePin}>
-                    {isPinned ? <PinOff /> : <Pin className="rotate-45" />}
-                    {isPinned ? "Unpin" : "Pin"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={onToggleMute}>
-                    {isMuted ? <Bell /> : <BellOff />}
-                    {isMuted ? "Unmute" : "Mute"}
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+
+            {/* Spacer giữ chỗ cho nút options (size-6 = icon-xs) */}
+            <div className="size-6 shrink-0" aria-hidden />
           </div>
 
           <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden">
@@ -150,9 +128,9 @@ export function ConversationItem({
             </div>
 
             {unreadCount > 0 ? (
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground tabular-nums">
+              <Badge className="bg-green-500">
                 {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
+              </Badge>
             ) : (
               <time className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
                 {lastMessageTime
@@ -166,6 +144,37 @@ export function ConversationItem({
           </div>
         </div>
       </SidebarMenuButton>
+
+      {/* Nút options nằm NGOÀI SidebarMenuButton, đặt absolute đè lên spacer */}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Options for ${displayName}`}
+              disabled={isUpdatingPreferences}
+              className="absolute top-2.5 right-2.5"
+            >
+              <MoreHorizontal />
+            </Button>
+          }
+        />
+        <DropdownMenuContent className="w-max" side="right" align="start">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Options</DropdownMenuLabel>
+            <DropdownMenuItem onClick={onTogglePin}>
+              {isPinned ? <PinOff /> : <Pin className="rotate-45" />}
+              {isPinned ? "Unpin" : "Pin"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onToggleMute}>
+              {isMuted ? <Bell /> : <BellOff />}
+              {isMuted ? "Unmute" : "Mute"}
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </SidebarMenuItem>
   )
 }

@@ -2,6 +2,7 @@ import { instance } from "@/lib/axios-instance"
 import {
   MessageListSchema,
   MessageSchema,
+  MarkReadResultSchema,
   type SendMessagePayload,
 } from "@/schemas/message.schema"
 
@@ -43,6 +44,11 @@ export const messageService = {
   },
 
   markRead: async (conversationId: string, messageId: string) => {
-    await instance.post(`/conversations/${conversationId}/read`, { messageId })
+    const res = await instance.post(
+      `/conversations/${conversationId}/read`,
+      { messageId }
+    )
+
+    return MarkReadResultSchema.parse(res.data)
   },
 }

@@ -23,6 +23,10 @@ export const MessageDeletedSchema = z.object({
   conversationId: z.uuid(),
 })
 
+export const MarkReadResultSchema = z.object({
+  unreadCount: z.number().int().nonnegative(),
+})
+
 export const SendMessageSchema = z.object({
   content: z.string().min(1).max(5000),
   type: MessageTypeSchema.optional(),
