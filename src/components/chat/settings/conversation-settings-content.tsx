@@ -21,12 +21,23 @@ type Props = {
   currentUserId?: string
   onRenameGroup: (name: string) => void
   isRenamingGroup: boolean
+  canManageMembers: boolean
   canUpdateAvatar: boolean
   canChangeRoles: boolean
+  canLeaveGroup: boolean
+  canDeleteGroup: boolean
   activeTab: ConversationSettingsTab
   onTabChange: (tab: ConversationSettingsTab) => void
   avatar: AvatarUpload
   roleUpdatePending: boolean
+  addMembersPending: boolean
+  removeMemberPending: boolean
+  leavePending: boolean
+  deleteGroupPending: boolean
+  onAddMembers: (userIds: string[]) => Promise<void>
+  onRemoveMember: (userId: string) => Promise<void>
+  onLeaveGroup: () => Promise<void>
+  onDeleteGroup: () => Promise<void>
   onUpdateRole: (member: ConversationMember, role: EditableRole) => void
 }
 
@@ -43,12 +54,23 @@ export function ConversationSettingsContent({
   currentUserId,
   onRenameGroup,
   isRenamingGroup,
+  canManageMembers,
   canUpdateAvatar,
   canChangeRoles,
+  canLeaveGroup,
+  canDeleteGroup,
   activeTab,
   onTabChange,
   avatar,
   roleUpdatePending,
+  addMembersPending,
+  removeMemberPending,
+  leavePending,
+  deleteGroupPending,
+  onAddMembers,
+  onRemoveMember,
+  onLeaveGroup,
+  onDeleteGroup,
   onUpdateRole,
 }: Props) {
   const activeSection = conversationTabs.find((tab) => tab.id === activeTab)
@@ -78,7 +100,7 @@ export function ConversationSettingsContent({
           onTabChange={onTabChange}
         />
 
-        <div className="min-h-0 flex-1 overflow-y-auto message-scrollbar">
+        <div className="message-scrollbar min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6">
             {activeTab === "general" && (
               <GeneralTab
@@ -91,6 +113,12 @@ export function ConversationSettingsContent({
                 isRenamingGroup={isRenamingGroup}
                 canUpdateAvatar={canUpdateAvatar}
                 canChangeRoles={canChangeRoles}
+                canLeaveGroup={canLeaveGroup}
+                canDeleteGroup={canDeleteGroup}
+                leavePending={leavePending}
+                deletePending={deleteGroupPending}
+                onLeaveGroup={onLeaveGroup}
+                onDeleteGroup={onDeleteGroup}
                 fileInputRef={avatar.fileInputRef}
                 uploadPending={avatar.isPending}
                 onSelectAvatar={avatar.selectAvatar}
@@ -102,8 +130,19 @@ export function ConversationSettingsContent({
               <MembersTab
                 members={members}
                 currentUserId={currentUserId}
+                currentRole={
+                  members.find(
+                    (member) =>
+                      (member.userId ?? member.user?.id) === currentUserId
+                  )?.role
+                }
+                canManageMembers={canManageMembers}
                 canChangeRoles={canChangeRoles}
                 rolePending={roleUpdatePending}
+                addingMembers={addMembersPending}
+                removingMember={removeMemberPending}
+                onAddMembers={onAddMembers}
+                onRemoveMember={onRemoveMember}
                 onUpdateRole={onUpdateRole}
               />
             )}

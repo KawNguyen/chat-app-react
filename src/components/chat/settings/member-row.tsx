@@ -1,7 +1,8 @@
-import { Shield, ShieldCheck } from "lucide-react"
+import { Shield, ShieldCheck, UserRoundX } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Select,
   SelectContent,
@@ -18,8 +19,11 @@ type Props = {
   memberId: string
   isCurrentUser: boolean
   canEditRole: boolean
+  canRemove: boolean
   rolePending: boolean
+  removePending: boolean
   onUpdateRole: (member: ConversationMember, role: EditableRole) => void
+  onRemove: (member: ConversationMember) => void
 }
 
 function RoleBadge({ role }: { role: ConversationMember["role"] }) {
@@ -43,8 +47,11 @@ export function MemberRow({
   memberId,
   isCurrentUser,
   canEditRole,
+  canRemove,
   rolePending,
+  removePending,
   onUpdateRole,
+  onRemove,
 }: Props) {
   const name = getMemberName(member)
 
@@ -93,6 +100,19 @@ export function MemberRow({
         </>
       ) : (
         <RoleBadge role={member.role} />
+      )}
+      {canRemove && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Remove ${name} from conversation`}
+          title={`Remove ${name}`}
+          disabled={removePending}
+          onClick={() => onRemove(member)}
+        >
+          <UserRoundX />
+        </Button>
       )}
     </li>
   )

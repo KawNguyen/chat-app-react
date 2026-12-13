@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
-import { Search } from "lucide-react"
+import { Search, UserRoundPlus } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import {
   InputGroup,
   InputGroupAddon,
@@ -10,12 +11,20 @@ import type { ConversationMember } from "@/schemas/converastion.schema"
 import type { EditableRole } from "@/hooks/use-conversation"
 import { getMemberId, getMemberName } from "@/lib/utils"
 import { MemberRow } from "./member-row"
+import { AddMembersDialog } from "./add-members-dialog"
+import { ConfirmActionDialog } from "./confirm-action-dialog"
 
 type Props = {
   members: ConversationMember[]
   currentUserId?: string
+  currentRole?: ConversationMember["role"]
+  canManageMembers: boolean
   canChangeRoles: boolean
   rolePending: boolean
+  addingMembers: boolean
+  removingMember: boolean
+  onAddMembers: (userIds: string[]) => Promise<void>
+  onRemoveMember: (userId: string) => Promise<void>
   onUpdateRole: (member: ConversationMember, role: EditableRole) => void
 }
 
@@ -30,11 +39,20 @@ const ROLE_GROUPS = [
 export function MembersTab({
   members,
   currentUserId,
+  currentRole,
+  canManageMembers,
   canChangeRoles,
   rolePending,
+  addingMembers,
+  removingMember,
+  onAddMembers,
+  onRemoveMember,
   onUpdateRole,
 }: Props) {
   const [query, setQuery] = useState("")
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [memberToRemove, setMemberToRemove] =
+    useState<ConversationMember | null>(null)
 
   const entries = useMemo(
     () =>
@@ -68,6 +86,28 @@ export function MembersTab({
           ? "Change a member's role from the dropdown next to their name."
           : "Roles decide who can edit the group. Only the owner can change them."}
       </p>
+
+      {canManageMembers && (
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setIsAddDialogOpen(true)}
+            disabled={addingMembers}
+          >
+            <UserRoundPlus />
+            Add members
+          </Button>
+          <AddMembersDialog
+            open={isAddDialogOpen}
+            onOpenChange={setIsAddDialogOpen}
+            existingMemberIds={members
+              .map(getMemberId)
+              .filter((id): id is string => Boolean(id))}
+            onAddMembers={onAddMembers}
+          />
+        </div>
+      )}
 
       {members.length > SEARCH_THRESHOLD && (
         <InputGroup>
@@ -109,8 +149,17 @@ export function MembersTab({
                     memberId={memberId}
                     isCurrentUser={memberId === currentUserId}
                     canEditRole={canChangeRoles && member.role !== "owner"}
+                    canRemove={
+                      canManageMembers &&
+                      !!currentUserId &&
+                      memberId !== currentUserId &&
+                      member.role !== "owner" &&
+                      (currentRole === "owner" || member.role === "member")
+                    }
                     rolePending={rolePending}
+                    removePending={removingMember}
                     onUpdateRole={onUpdateRole}
+                    onRemove={setMemberToRemove}
                   />
                 ))}
               </ul>
@@ -118,6 +167,21 @@ export function MembersTab({
           )
         })
       )}
+
+      <ConfirmActionDialog
+        open={memberToRemove !== null}
+        onOpenChange={(open) => {
+          if (!open) setMemberToRemove(null)
+        }}
+        title="Remove member?"
+        description={`Remove ${memberToRemove ? getMemberName(memberToRemove) : "this member"} from the conversation? They will no longer see its messages.`}
+        confirmLabel="Remove member"
+        onConfirm={async () => {
+          const userId = memberToRemove && getMemberId(memberToRemove)
+          if (!userId) throw new Error("Member ID is unavailable.")
+          await onRemoveMember(userId)
+        }}
+      />
     </section>
   )
 }

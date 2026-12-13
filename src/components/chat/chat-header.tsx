@@ -124,6 +124,7 @@ export function ChatHeader({
         currentUserId={currentUserId}
         onRenameGroup={onRenameGroup}
         isRenamingGroup={isRenamingGroup}
+        onConversationRemoved={() => navigate("/")}
       />
     </>
   )

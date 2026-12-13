@@ -13,12 +13,17 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { useAvatarUpload, useMemberRole } from "@/hooks/use-conversation"
+import {
+  useAvatarUpload,
+  useConversationManagement,
+  useMemberRole,
+} from "@/hooks/use-conversation"
 import type { ConversationMember } from "@/schemas/converastion.schema"
 
 import type { ConversationSettingsTab } from "@/constants/conversation-setting"
 import { getPermissions } from "@/lib/utils"
 import { ConversationSettingsContent } from "./conversation-settings-content"
+import { toast } from "@/components/ui/toast"
 
 type ConversationSettingsDialogProps = {
   open: boolean
@@ -31,6 +36,7 @@ type ConversationSettingsDialogProps = {
   currentUserId?: string
   onRenameGroup: (name: string) => void
   isRenamingGroup: boolean
+  onConversationRemoved: () => void
 }
 
 export function ConversationSettingsDialog({
@@ -44,16 +50,48 @@ export function ConversationSettingsDialog({
   currentUserId,
   onRenameGroup,
   isRenamingGroup,
+  onConversationRemoved,
 }: ConversationSettingsDialogProps) {
   const [activeTab, setActiveTab] = useState<ConversationSettingsTab>("general")
   const isMobile = useIsMobile()
   const avatar = useAvatarUpload(conversationId)
   const role = useMemberRole(conversationId)
-  const { canUpdateAvatar, canChangeRoles } = getPermissions(
-    members,
-    currentUserId,
-    isGroup
-  )
+  const management = useConversationManagement(conversationId)
+  const {
+    canUpdateAvatar,
+    canChangeRoles,
+    canManageMembers,
+    canLeaveGroup,
+    canDeleteGroup,
+  } = getPermissions(members, currentUserId, isGroup)
+
+  const addMembers = async (userIds: string[]) => {
+    const result = await management.addMembers.mutateAsync(userIds)
+    toast.add({
+      title: "Members added",
+      description: `${result.added.length} member${result.added.length === 1 ? "" : "s"} added to the conversation.`,
+      type: "success",
+    })
+  }
+
+  const removeMember = async (userId: string) => {
+    await management.removeMember.mutateAsync(userId)
+    toast.add({
+      title: "Member removed",
+      description: "The member can no longer access this conversation.",
+      type: "success",
+    })
+  }
+
+  const leaveGroup = async () => {
+    await management.leave.mutateAsync()
+    onConversationRemoved()
+  }
+
+  const deleteGroup = async () => {
+    await management.remove.mutateAsync()
+    onConversationRemoved()
+  }
 
   const content = (
     <ConversationSettingsContent
@@ -64,12 +102,23 @@ export function ConversationSettingsDialog({
       currentUserId={currentUserId}
       onRenameGroup={onRenameGroup}
       isRenamingGroup={isRenamingGroup}
+      canManageMembers={canManageMembers}
       canUpdateAvatar={canUpdateAvatar}
       canChangeRoles={canChangeRoles}
+      canLeaveGroup={canLeaveGroup}
+      canDeleteGroup={canDeleteGroup}
       activeTab={activeTab}
       onTabChange={setActiveTab}
       avatar={avatar}
       roleUpdatePending={role.isPending}
+      addMembersPending={management.addMembers.isPending}
+      removeMemberPending={management.removeMember.isPending}
+      leavePending={management.leave.isPending}
+      deleteGroupPending={management.remove.isPending}
+      onAddMembers={addMembers}
+      onRemoveMember={removeMember}
+      onLeaveGroup={leaveGroup}
+      onDeleteGroup={deleteGroup}
       onUpdateRole={role.updateRole}
     />
   )

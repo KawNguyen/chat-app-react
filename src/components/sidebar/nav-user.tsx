@@ -85,6 +85,7 @@ export function NavUser({
               onClick={() => {
                 signout.mutate()
               }}
+              variant="destructive"
             >
               <LogOut />
               Log out

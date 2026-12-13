@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { toast } from "@/components/ui/toast"
-import { ACCEPTED_AVATAR_TYPES, MAX_AVATAR_SIZE } from "@/constants/conversation-setting"
+import {
+  ACCEPTED_AVATAR_TYPES,
+  MAX_AVATAR_SIZE,
+} from "@/constants/conversation-setting"
 import { queryClient } from "@/lib/query-client"
 import { getErrorMessage } from "@/components/settings/settings-utils"
 import { getMemberId } from "@/lib/utils"
@@ -188,13 +191,8 @@ export type AvatarUpload = ReturnType<typeof useAvatarUpload>
 
 export function useMemberRole(conversationId: string) {
   const changeRole = useMutation({
-    mutationFn: ({
-      userId,
-      role,
-    }: {
-      userId: string
-      role: EditableRole
-    }) => conversationService.changeRole(conversationId, userId, role),
+    mutationFn: ({ userId, role }: { userId: string; role: EditableRole }) =>
+      conversationService.changeRole(conversationId, userId, role),
     onSuccess: invalidateConversations,
   })
 
@@ -217,6 +215,32 @@ export function useMemberRole(conversationId: string) {
   }
 
   return { updateRole, isPending: changeRole.isPending }
+}
+
+export function useConversationManagement(conversationId: string) {
+  const addMembers = useMutation({
+    mutationFn: (userIds: string[]) =>
+      conversationService.addMembers(conversationId, userIds),
+    onSuccess: invalidateConversations,
+  })
+
+  const removeMember = useMutation({
+    mutationFn: (userId: string) =>
+      conversationService.removeMember(conversationId, userId),
+    onSuccess: invalidateConversations,
+  })
+
+  const leave = useMutation({
+    mutationFn: () => conversationService.leave(conversationId),
+    onSuccess: invalidateConversations,
+  })
+
+  const remove = useMutation({
+    mutationFn: () => conversationService.remove(conversationId),
+    onSuccess: invalidateConversations,
+  })
+
+  return { addMembers, removeMember, leave, remove }
 }
 
 export const useConversation = (
@@ -270,17 +294,7 @@ export const useConversation = (
     onSuccess: invalidateConversations,
   })
 
-  const addMembers = useMutation({
-    mutationFn: (userIds: string[]) =>
-      conversationService.addMembers(conversationId!, userIds),
-    onSuccess: invalidateConversations,
-  })
-
-  const removeMember = useMutation({
-    mutationFn: (userId: string) =>
-      conversationService.removeMember(conversationId!, userId),
-    onSuccess: invalidateConversations,
-  })
+  const management = useConversationManagement(conversationId!)
 
   const changeRole = useMutation({
     mutationFn: ({
@@ -293,16 +307,6 @@ export const useConversation = (
     onSuccess: invalidateConversations,
   })
 
-  const leave = useMutation({
-    mutationFn: () => conversationService.leave(conversationId!),
-    onSuccess: invalidateConversations,
-  })
-
-  const remove = useMutation({
-    mutationFn: () => conversationService.remove(conversationId!),
-    onSuccess: invalidateConversations,
-  })
-
   return {
     conversations,
     conversation,
@@ -310,10 +314,10 @@ export const useConversation = (
     createGroup,
     updatePreferences,
     rename,
-    addMembers,
-    removeMember,
+    addMembers: management.addMembers,
+    removeMember: management.removeMember,
     changeRole,
-    leave,
-    remove,
+    leave: management.leave,
+    remove: management.remove,
   }
 }

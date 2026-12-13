@@ -38,5 +38,10 @@ export function getPermissions(
     canUpdateAvatar:
       isGroup && (currentRole === "owner" || currentRole === "admin"),
     canChangeRoles: isGroup && currentRole === "owner",
+    canManageMembers:
+      isGroup && (currentRole === "owner" || currentRole === "admin"),
+    canLeaveGroup: isGroup && currentRole !== undefined,
+    canDeleteGroup: isGroup && currentRole === "owner",
+    currentRole,
   }
 }
