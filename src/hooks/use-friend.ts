@@ -1,26 +1,14 @@
-import type { FriendStatus } from "@/schemas/enum.schema"
 import type { OnlineFriendStatus } from "@/schemas/friend.schema"
 import { FriendService } from "@/service/friend.service"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  friendKeys,
+  userKeys,
+  type ListFriendsParams,
+} from "@/lib/friend-cache"
 
-export type ListFriendsParams = {
-  status?: FriendStatus
-  query?: string
-  page?: number
-  limit?: number
-}
-
-export const friendKeys = {
-  all: ["friends"] as const,
-  lists: () => [...friendKeys.all, "list"] as const,
-  list: (params?: ListFriendsParams) =>
-    [...friendKeys.lists(), params] as const,
-  online: ["friends", "online"] as const,
-}
-
-export const userKeys = {
-  find: ["user", "find"] as const,
-}
+export { friendKeys, userKeys }
+export type { ListFriendsParams }
 
 export const useListFriends = (params?: ListFriendsParams, enabled = true) => {
   return useQuery({

@@ -30,7 +30,9 @@ function PermissionRow({
       <div
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-lg",
-          allowed ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+          allowed
+            ? "bg-primary/10 text-primary"
+            : "bg-muted text-muted-foreground"
         )}
       >
         <Icon className="size-4" />
@@ -52,7 +54,10 @@ export function PermissionsCard({
   canChangeRoles,
 }: Props) {
   return (
-    <section aria-labelledby="permissions-heading" className="flex flex-col gap-3">
+    <section
+      aria-labelledby="permissions-heading"
+      className="flex flex-col gap-3"
+    >
       <h3 id="permissions-heading" className="text-sm font-medium">
         What you can do here
       </h3>

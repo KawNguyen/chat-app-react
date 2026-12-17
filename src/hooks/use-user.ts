@@ -1,5 +1,6 @@
 import { userService } from "@/service/user.service"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { userKeys } from "@/lib/friend-cache"
 
 export function useUser() {
   const query = useQuery({
@@ -26,7 +27,7 @@ export function useChangeUsername() {
     onSuccess: async (user) => {
       queryClient.setQueryData(["auth", "me"], user)
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["user", "find"] }),
+        queryClient.invalidateQueries({ queryKey: userKeys.find }),
         queryClient.invalidateQueries({ queryKey: ["friends"] }),
         queryClient.invalidateQueries({ queryKey: ["conversations"] }),
       ])
@@ -42,7 +43,7 @@ export function useUpdateProfile() {
     onSuccess: async (user) => {
       queryClient.setQueryData(["auth", "me"], user)
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["user", "find"] }),
+        queryClient.invalidateQueries({ queryKey: userKeys.find }),
         queryClient.invalidateQueries({ queryKey: ["friends"] }),
         queryClient.invalidateQueries({ queryKey: ["conversations"] }),
         queryClient.invalidateQueries({ queryKey: ["messages"] }),
@@ -59,7 +60,7 @@ export function useUploadAvatar() {
     onSuccess: async (user) => {
       queryClient.setQueryData(["auth", "me"], user)
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["user", "find"] }),
+        queryClient.invalidateQueries({ queryKey: userKeys.find }),
         queryClient.invalidateQueries({ queryKey: ["conversations"] }),
         queryClient.invalidateQueries({ queryKey: ["messages"] }),
       ])
@@ -75,7 +76,7 @@ export function useFindUser(
   const keyword = query.trim()
 
   return useQuery({
-    queryKey: ["user", "find", keyword, page, limit],
+    queryKey: [...userKeys.find, keyword, page, limit],
     queryFn: () => userService.find(keyword, page, limit),
     enabled: keyword.length > 0,
     staleTime: 5 * 60 * 1000,

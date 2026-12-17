@@ -277,10 +277,7 @@ export function ConversationSidebar({
                       : activeConversation === conversation.conversation.id
                   }
                   onClick={() => {
-                    setConversationUnreadCount(
-                      conversation.conversation.id,
-                      0
-                    )
+                    setConversationUnreadCount(conversation.conversation.id, 0)
                     onSelectConversation(conversation.conversation.id)
                     navigate(`/chat/${conversation.conversation.id}`)
                   }}

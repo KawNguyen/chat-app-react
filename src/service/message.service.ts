@@ -44,10 +44,9 @@ export const messageService = {
   },
 
   markRead: async (conversationId: string, messageId: string) => {
-    const res = await instance.post(
-      `/conversations/${conversationId}/read`,
-      { messageId }
-    )
+    const res = await instance.post(`/conversations/${conversationId}/read`, {
+      messageId,
+    })
 
     return MarkReadResultSchema.parse(res.data)
   },

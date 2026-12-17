@@ -19,12 +19,13 @@ import {
 } from "@/schemas/converastion.schema"
 
 import {
+  FriendEventSchema,
   OnlineFriendStatusSchema,
   type OnlineFriendStatus,
 } from "@/schemas/friend.schema"
 
 import { AppEvents } from "@/constants/app-envent"
-import { friendKeys, userKeys } from "./use-friend"
+import { friendKeys, updateFriendCaches, userKeys } from "@/lib/friend-cache"
 import {
   conversationKeys,
   invalidateConversationLists,
@@ -223,18 +224,45 @@ export function useRealtime(enabled: boolean) {
       refreshOnlineFriends()
     }
 
-    const onFriendEvent = () => {
-      void Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: friendKeys.all,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: userKeys.find,
-        }),
-      ])
+    const handleFriendEvent = (
+      raw: unknown,
+      kind: "requested" | "responded" | "deleted"
+    ) => {
+      const parsed = FriendEventSchema.safeParse(raw)
 
-      refreshOnlineFriends()
+      if (!parsed.success) {
+        console.warn("[socket] bad friend payload", parsed.error)
+        return
+      }
+
+      const currentUser = queryClient.getQueryData<{ id?: string }>([
+        "auth",
+        "me",
+      ])
+      if (!currentUser?.id) {
+        console.warn(
+          "[socket] received friend event before current user loaded"
+        )
+        void Promise.all([
+          queryClient.invalidateQueries({ queryKey: friendKeys.all }),
+          queryClient.invalidateQueries({ queryKey: userKeys.find }),
+        ]).catch((error) =>
+          console.warn("[socket] friend cache recovery failed", error)
+        )
+        return
+      }
+
+      updateFriendCaches(parsed.data, kind, currentUser.id)
+
+      if (parsed.data.status === "accepted") {
+        refreshOnlineFriends()
+      }
     }
+    const onFriendRequested = (raw: unknown) =>
+      handleFriendEvent(raw, "requested")
+    const onFriendResponded = (raw: unknown) =>
+      handleFriendEvent(raw, "responded")
+    const onFriendDeleted = (raw: unknown) => handleFriendEvent(raw, "deleted")
 
     socket.on("connect", onConnect)
     socket.on("disconnect", onDisconnect)
@@ -257,11 +285,11 @@ export function useRealtime(enabled: boolean) {
 
     socket.on(AppEvents.MembersChanged, onMembersChanged)
 
-    socket.on(AppEvents.FriendRequested, onFriendEvent)
+    socket.on(AppEvents.FriendRequested, onFriendRequested)
 
-    socket.on(AppEvents.FriendResponded, onFriendEvent)
+    socket.on(AppEvents.FriendResponded, onFriendResponded)
 
-    socket.on(AppEvents.FriendDeleted, onFriendEvent)
+    socket.on(AppEvents.FriendDeleted, onFriendDeleted)
 
     socket.connect()
 
@@ -287,11 +315,11 @@ export function useRealtime(enabled: boolean) {
 
       socket.off(AppEvents.MembersChanged, onMembersChanged)
 
-      socket.off(AppEvents.FriendRequested, onFriendEvent)
+      socket.off(AppEvents.FriendRequested, onFriendRequested)
 
-      socket.off(AppEvents.FriendResponded, onFriendEvent)
+      socket.off(AppEvents.FriendResponded, onFriendResponded)
 
-      socket.off(AppEvents.FriendDeleted, onFriendEvent)
+      socket.off(AppEvents.FriendDeleted, onFriendDeleted)
 
       socket.disconnect()
     }
