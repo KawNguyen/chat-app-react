@@ -26,6 +26,7 @@ import {
 
 import { AppEvents } from "@/constants/app-envent"
 import { friendKeys, updateFriendCaches, userKeys } from "@/lib/friend-cache"
+import { playMessageNotification } from "@/lib/message-notification"
 import {
   conversationKeys,
   invalidateConversationLists,
@@ -140,6 +141,15 @@ export function useRealtime(enabled: boolean) {
       const parsed = MessageSchema.safeParse(raw)
 
       if (parsed.success) {
+        const currentUser = queryClient.getQueryData<{ id?: string }>([
+          "auth",
+          "me",
+        ])
+
+        if (currentUser?.id && parsed.data.senderId !== currentUser.id) {
+          playMessageNotification()
+        }
+
         upsertMessage(parsed.data)
         updateConversationList({
           conversationId: parsed.data.conversationId,
